@@ -11,6 +11,7 @@
   const NAV_ORDER = [
     'visibility',
     'settings',
+    'whatsapp',
     'fonts',
     'hero',
     'about',
@@ -86,7 +87,9 @@
     if (field.group === 'media') {
       content.media[field.key] = value;
     } else if (field.group === 'links') {
+      if (!content.links) content.links = { ...CMS.createDefaultContent().links };
       content.links[field.key] = value;
+      if (activeSection === 'whatsapp') updateWhatsAppPreview();
     } else if (field.group === 'fonts') {
       if (!content.fonts) content.fonts = { ...CMS.DEFAULT_FONTS };
       content.fonts[field.key] = value;
@@ -222,7 +225,8 @@
     input.className = 'field-input';
 
     if (field.group === 'links') {
-      input.value = content.links?.[field.key] || '';
+      const defaults = CMS.createDefaultContent().links || {};
+      input.value = content.links?.[field.key] ?? defaults[field.key] ?? '';
     } else if (field.group === 'fonts') {
       input.value = content.fonts?.[field.key] || CMS.DEFAULT_FONTS[field.key];
       const selected = CMS.FONT_CATALOG[input.value];
@@ -426,6 +430,57 @@
     updateFontPreview();
   }
 
+  function updateWhatsAppPreview() {
+    const card = document.getElementById('whatsappLinkCard');
+    if (!card) return;
+    const url = CMS.getWhatsAppShortUrl(content);
+    const urlEl = card.querySelector('.whatsapp-short-url');
+    const openBtn = card.querySelector('.whatsapp-open-btn');
+    if (urlEl) {
+      urlEl.value = url;
+      urlEl.title = url;
+    }
+    if (openBtn) {
+      openBtn.href = url || '#';
+      openBtn.toggleAttribute('aria-disabled', !url);
+    }
+  }
+
+  function renderWhatsAppLinkCard() {
+    const card = document.createElement('div');
+    card.className = 'whatsapp-link-card';
+    card.id = 'whatsappLinkCard';
+    card.innerHTML = `
+      <p class="font-preview-label">Short WhatsApp URL</p>
+      <p class="field-hint">Uses wa.me — same as api.whatsapp.com/send, shorter for bio / sharing.</p>
+      <div class="whatsapp-url-row">
+        <input type="text" class="field-input whatsapp-short-url" readonly>
+        <button type="button" class="btn btn-primary whatsapp-copy-btn">Copy</button>
+        <a class="btn btn-ghost whatsapp-open-btn" href="#" target="_blank" rel="noopener noreferrer">Open</a>
+      </div>
+    `;
+    els.editorBody.appendChild(card);
+
+    card.querySelector('.whatsapp-copy-btn').addEventListener('click', async () => {
+      const url = CMS.getWhatsAppShortUrl(content);
+      if (!url) {
+        showToast('Enter a phone number first', 'err');
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(url);
+        showToast('Short link copied');
+      } catch (_) {
+        const input = card.querySelector('.whatsapp-short-url');
+        input?.select();
+        document.execCommand('copy');
+        showToast('Short link copied');
+      }
+    });
+
+    updateWhatsAppPreview();
+  }
+
   function renderEditor() {
     const schema = CMS.FIELD_SCHEMA[activeSection];
     if (!schema) return;
@@ -473,6 +528,10 @@
       renderFontPreview();
       CMS.applyFonts(content);
       CMS.applyColors(content);
+    }
+
+    if (activeSection === 'whatsapp') {
+      renderWhatsAppLinkCard();
     }
   }
 

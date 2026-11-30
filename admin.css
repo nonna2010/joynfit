@@ -426,6 +426,36 @@ video.media-preview {
   margin-bottom: 0.45rem;
 }
 
+.whatsapp-link-card {
+  margin-top: 0.35rem;
+  padding: 1.25rem;
+  border-radius: 18px;
+  border: 1px dashed rgba(74, 111, 84, 0.35);
+  background:
+    radial-gradient(ellipse 80% 60% at 0% 0%, rgba(37, 211, 102, 0.1), transparent 55%),
+    var(--bg-panel);
+}
+
+.whatsapp-url-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-top: 0.65rem;
+}
+
+.whatsapp-short-url {
+  flex: 1 1 220px;
+  min-width: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.86rem;
+}
+
+.whatsapp-open-btn[aria-disabled="true"] {
+  pointer-events: none;
+  opacity: 0.5;
+}
+
 .media-upload-btn {
   min-width: 160px;
 }

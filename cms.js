@@ -29,8 +29,27 @@
 
   const DEFAULT_LINKS = {
     instagram: 'https://www.instagram.com/joynfit.eg?stkn=MWc2dnRtcTJsa2xocQ==',
-    whatsapp: '201036595467'
+    whatsapp: '201036595467',
+    whatsappMessage: 'New Order'
   };
+
+  function normalizeWhatsAppPhone(value) {
+    return String(value || '').replace(/\D/g, '');
+  }
+
+  /** Short wa.me link (same as api.whatsapp.com/send, shorter). */
+  function buildWhatsAppShortUrl(phone, message) {
+    const digits = normalizeWhatsAppPhone(phone) || normalizeWhatsAppPhone(DEFAULT_LINKS.whatsapp);
+    if (!digits) return '';
+    const text = String(message ?? DEFAULT_LINKS.whatsappMessage ?? '').trim();
+    if (!text) return `https://wa.me/${digits}`;
+    return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
+  }
+
+  function getWhatsAppShortUrl(content) {
+    const links = content?.links || DEFAULT_LINKS;
+    return buildWhatsAppShortUrl(links.whatsapp, links.whatsappMessage);
+  }
 
   const DEFAULT_SECTIONS = {
     hero: true,
@@ -291,13 +310,6 @@
       description: 'Global links, branding media, and admin access.',
       fields: [
         { key: 'instagram', group: 'links', type: 'url', label: 'Instagram URL' },
-        {
-          key: 'whatsapp',
-          group: 'links',
-          type: 'text',
-          label: 'WhatsApp order number',
-          hint: 'Digits only or with + country code. Orders open chat to this number.'
-        },
         { key: 'logo', group: 'media', type: 'text', label: 'Logo image', upload: 'image' },
         {
           key: 'password',
@@ -305,6 +317,26 @@
           type: 'password',
           label: 'Change password',
           hint: 'Updates the admin login password for this browser. Leave blank to keep the current password.'
+        }
+      ]
+    },
+    whatsapp: {
+      label: 'WhatsApp Link',
+      description: 'Set the phone number and prefilled message for your short WhatsApp link (wa.me).',
+      fields: [
+        {
+          key: 'whatsapp',
+          group: 'links',
+          type: 'text',
+          label: 'Phone number',
+          hint: 'Default: 201036595467 — digits only, with country code (no +).'
+        },
+        {
+          key: 'whatsappMessage',
+          group: 'links',
+          type: 'textarea',
+          label: 'Prefilled message',
+          hint: 'Opens in the chat box when someone taps your WhatsApp link.'
         }
       ]
     },
@@ -788,10 +820,19 @@
       });
     }
 
-    const wa = String(content.links?.whatsapp || '').replace(/\D/g, '');
+    const wa = normalizeWhatsAppPhone(content.links?.whatsapp);
     if (wa) {
       document.querySelectorAll('[data-cms-whatsapp]').forEach((el) => {
         el.setAttribute('data-whatsapp', wa);
+      });
+    }
+
+    const shortUrl = getWhatsAppShortUrl(content);
+    if (shortUrl) {
+      document.querySelectorAll('[data-cms-link="whatsapp"]').forEach((el) => {
+        el.setAttribute('href', shortUrl);
+        el.setAttribute('target', '_blank');
+        el.setAttribute('rel', 'noopener noreferrer');
       });
     }
   }
@@ -902,6 +943,9 @@
     applyFonts,
     applyColors,
     applyToPage,
+    buildWhatsAppShortUrl,
+    getWhatsAppShortUrl,
+    normalizeWhatsAppPhone,
     exportJson,
     importJson
   };
