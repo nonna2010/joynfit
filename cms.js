@@ -316,7 +316,7 @@
           group: 'meta',
           type: 'password',
           label: 'Change password',
-          hint: 'Updates the admin login password for this browser. Leave blank to keep the current password.'
+          hint: 'Saves on this browser now. For all devices/phones, Save then deploy cms-auth.json (or tell Cursor the new password to deploy). Leave blank to keep the current password.'
         }
       ]
     },
@@ -712,10 +712,67 @@
     }
   }
 
-  function login(password) {
-    const expected = normalizePassword(load().password);
-    if (password === expected) {
+  const AUTH_FILE = 'cms-auth.json';
+
+  async function fetchLivePassword() {
+    try {
+      const res = await fetch(`${AUTH_FILE}?v=${Date.now()}`, { cache: 'no-store' });
+      if (!res.ok) return DEFAULT_PASSWORD;
+      const data = await res.json();
+      return normalizePassword(data?.password);
+    } catch (_) {
+      return DEFAULT_PASSWORD;
+    }
+  }
+
+  /** Keep this browser in sync with the live (deployed) password. */
+  async function syncPasswordFromLive() {
+    const live = await fetchLivePassword();
+    const content = load();
+    if (normalizePassword(content.password) !== live) {
+      content.password = live;
+      try {
+        save(content);
+      } catch (_) { /* ignore */ }
+    }
+    return live;
+  }
+
+  function buildAuthFileJson(password) {
+    return `${JSON.stringify({ password: normalizePassword(password) }, null, 2)}\n`;
+  }
+
+  function downloadAuthFile(password) {
+    const blob = new Blob([buildAuthFileJson(password)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'cms-auth.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  /**
+   * Live password (cms-auth.json) works on every device after deploy.
+   * Local password also accepted so this browser keeps working right after a change.
+   */
+  async function login(password) {
+    const attempt = String(password || '').trim();
+    if (!attempt) return false;
+
+    const live = await fetchLivePassword();
+    const local = normalizePassword(load().password);
+
+    if (attempt === live || attempt === local) {
       sessionStorage.setItem(AUTH_KEY, '1');
+      // If live already has the new password, sync local to match
+      if (attempt === live && local !== live) {
+        try {
+          const content = load();
+          content.password = live;
+          save(content);
+        } catch (_) { /* ignore */ }
+      }
       return true;
     }
     return false;
@@ -940,6 +997,10 @@
     isAuthenticated,
     login,
     logout,
+    fetchLivePassword,
+    syncPasswordFromLive,
+    buildAuthFileJson,
+    downloadAuthFile,
     applyFonts,
     applyColors,
     applyToPage,

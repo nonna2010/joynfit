@@ -555,13 +555,27 @@
 
   function saveContent() {
     try {
+      const previous = CMS.load();
+      const passwordChanged = normalizeCompare(previous.password, content.password)
+        && String(content.password || '').trim();
+
       content = CMS.save(content);
       setDirty(false);
       updateMeta();
-      showToast('Changes saved. Refresh the website to see them.');
+
+      if (passwordChanged) {
+        CMS.downloadAuthFile(content.password);
+        showToast('Password saved here. Deploy cms-auth.json so it works on other devices.', 'warn');
+      } else {
+        showToast('Changes saved. Refresh the website to see them.');
+      }
     } catch (err) {
       showToast(err.message || 'Save failed', 'err');
     }
+  }
+
+  function normalizeCompare(a, b) {
+    return String(a || '').trim() !== String(b || '').trim();
   }
 
   // Events
@@ -576,15 +590,22 @@
     });
   }
 
-  els.loginForm.addEventListener('submit', (e) => {
+  els.loginForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const ok = CMS.login(els.loginPassword.value);
-    if (!ok) {
-      els.loginError.hidden = false;
-      els.loginError.textContent = 'Incorrect password';
-      return;
+    const submitBtn = els.loginForm.querySelector('button[type="submit"]');
+    if (submitBtn) submitBtn.disabled = true;
+    els.loginError.hidden = true;
+    try {
+      const ok = await CMS.login(els.loginPassword.value);
+      if (!ok) {
+        els.loginError.hidden = false;
+        els.loginError.textContent = 'Incorrect password';
+        return;
+      }
+      showApp();
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
     }
-    showApp();
   });
 
   els.langTabs.addEventListener('click', (e) => {
