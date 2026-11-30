@@ -19,7 +19,7 @@ Then visit http://localhost:8080
 Control any website section from the content admin:
 
 - Open http://localhost:8080/admin.html
-- Default password: `joynfitxxx` (change it under **Site Settings → Change password**)
+- Default password: `joynfit` (change it under **Site Settings → Change password**)
 - Customers can order via **Order Now** — the form opens WhatsApp to `+201036595467` with their details
 - Edit texts (EN / AR), images, Instagram URL, WhatsApp number, video, fonts, text colors, and section visibility
 - Click **Save changes**, then refresh the public site
