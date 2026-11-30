@@ -6,8 +6,8 @@
   const STORAGE_KEY = 'joynfit-cms';
   const AUTH_KEY = 'joynfit-cms-auth';
   /** Initial / fallback admin password. Changeable under Site Settings. */
-  const DEFAULT_PASSWORD = 'joynfit';
-  const LEGACY_PASSWORDS = new Set(['joynfitxxx']);
+  const DEFAULT_PASSWORD = 'joynfit@2026';
+  const LEGACY_PASSWORDS = new Set(['joynfitxxx', 'joynfit']);
 
   const DEFAULT_MEDIA = {
     logo: 'assets/images/brand/joynfit_logo.png',
