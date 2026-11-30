@@ -5,9 +5,15 @@
 (function () {
   const STORAGE_KEY = 'joynfit-cms';
   const AUTH_KEY = 'joynfit-cms-auth';
+  const GH_TOKEN_KEY = 'joynfit-gh-token';
   /** Initial / fallback admin password. Changeable under Site Settings. */
   const DEFAULT_PASSWORD = 'joynfit@2026';
   const LEGACY_PASSWORDS = new Set(['joynfitxxx', 'joynfit']);
+  const DEFAULT_GITHUB = {
+    owner: 'nonna2010',
+    repo: 'joynfit',
+    branch: 'main'
+  };
 
   const DEFAULT_MEDIA = {
     logo: 'assets/images/brand/joynfit_logo.png',
@@ -316,7 +322,14 @@
           group: 'meta',
           type: 'password',
           label: 'Change password',
-          hint: 'Saves on this browser now. For all devices/phones, Save then deploy cms-auth.json (or tell Cursor the new password to deploy). Leave blank to keep the current password.'
+          hint: 'Leave blank to keep the current password. With a GitHub token set, Save publishes it live for every device.'
+        },
+        {
+          key: 'githubToken',
+          group: 'publish',
+          type: 'password',
+          label: 'GitHub publish token',
+          hint: 'One-time setup: create a fine-grained token with Contents Read/Write on the joynfit repo, paste it here, then Save. After that, every admin Save updates the live site for the whole world.'
         }
       ]
     },
@@ -696,6 +709,7 @@
   }
 
   const CONTENT_FILE = 'cms-content.json';
+  const AUTH_FILE = 'cms-auth.json';
   let effectiveContent = null;
   let applyToPageRunning = false;
 
@@ -760,6 +774,120 @@
     URL.revokeObjectURL(url);
   }
 
+  function getGithubToken() {
+    try {
+      return String(localStorage.getItem(GH_TOKEN_KEY) || '').trim();
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function setGithubToken(token) {
+    try {
+      const value = String(token || '').trim();
+      if (value) localStorage.setItem(GH_TOKEN_KEY, value);
+      else localStorage.removeItem(GH_TOKEN_KEY);
+    } catch (_) { /* ignore */ }
+  }
+
+  function detectGithubRepo() {
+    try {
+      const host = window.location.hostname || '';
+      if (host.endsWith('.github.io')) {
+        const owner = host.replace('.github.io', '');
+        const parts = (window.location.pathname || '').split('/').filter(Boolean);
+        const repo = parts[0] || owner;
+        return { owner, repo, branch: DEFAULT_GITHUB.branch };
+      }
+    } catch (_) { /* ignore */ }
+    return { ...DEFAULT_GITHUB };
+  }
+
+  function utf8ToBase64(text) {
+    return btoa(unescape(encodeURIComponent(text)));
+  }
+
+  async function githubPutFile({ token, owner, repo, branch, path, text, message }) {
+    const api = `https://api.github.com/repos/${owner}/${repo}/contents/${path}`;
+    const headers = {
+      Authorization: `Bearer ${token}`,
+      Accept: 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28'
+    };
+
+    let sha;
+    const getRes = await fetch(`${api}?ref=${encodeURIComponent(branch)}`, { headers });
+    if (getRes.ok) {
+      const current = await getRes.json();
+      sha = current.sha;
+    } else if (getRes.status !== 404) {
+      const err = await getRes.json().catch(() => ({}));
+      throw new Error(err.message || `Could not read ${path} on GitHub (${getRes.status})`);
+    }
+
+    const body = {
+      message,
+      content: utf8ToBase64(text),
+      branch
+    };
+    if (sha) body.sha = sha;
+
+    const putRes = await fetch(api, {
+      method: 'PUT',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+
+    if (!putRes.ok) {
+      const err = await putRes.json().catch(() => ({}));
+      if (putRes.status === 401 || putRes.status === 403) {
+        throw new Error('GitHub token rejected. Create a fine-grained token with Contents: Read and Write for this repo.');
+      }
+      throw new Error(err.message || `Publish failed for ${path} (${putRes.status})`);
+    }
+    return putRes.json();
+  }
+
+  /**
+   * Publish CMS content (and optional auth) to GitHub so every visitor gets updates.
+   */
+  async function publishLive({ content, publishAuth = false } = {}) {
+    const token = getGithubToken();
+    if (!token) {
+      const err = new Error('Add a GitHub publish token under Site Settings, then Save again.');
+      err.code = 'NO_TOKEN';
+      throw err;
+    }
+
+    const { owner, repo, branch } = detectGithubRepo();
+    const payload = content || load();
+    const stamp = new Date().toISOString().slice(0, 19).replace('T', ' ');
+
+    await githubPutFile({
+      token,
+      owner,
+      repo,
+      branch,
+      path: CONTENT_FILE,
+      text: buildContentFileJson(payload),
+      message: `chore(cms): publish live content ${stamp}`
+    });
+
+    if (publishAuth) {
+      await githubPutFile({
+        token,
+        owner,
+        repo,
+        branch,
+        path: AUTH_FILE,
+        text: buildAuthFileJson(payload.password),
+        message: `chore(cms): publish live admin password ${stamp}`
+      });
+    }
+
+    return { owner, repo, branch };
+  }
+
   function isAuthenticated() {
     try {
       return sessionStorage.getItem(AUTH_KEY) === '1';
@@ -767,8 +895,6 @@
       return false;
     }
   }
-
-  const AUTH_FILE = 'cms-auth.json';
 
   async function fetchLivePassword() {
     try {
@@ -1083,6 +1209,10 @@
     fetchLiveContent,
     downloadContentFile,
     buildContentFileJson,
+    getGithubToken,
+    setGithubToken,
+    publishLive,
+    detectGithubRepo,
     getEffectiveContent,
     applyFonts,
     applyColors,

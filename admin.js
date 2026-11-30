@@ -110,6 +110,8 @@
         const saved = CMS.load();
         content.password = saved.password || CMS.DEFAULT_PASSWORD;
       }
+    } else if (field.group === 'publish' && field.key === 'githubToken') {
+      CMS.setGithubToken(value);
     } else if (field.i18n) {
       if (!content.texts[editLang]) content.texts[editLang] = {};
       const base = getBaseText(editLang, field.key);
@@ -235,6 +237,10 @@
     } else if (field.group === 'meta' && field.key === 'password') {
       input.value = '';
       input.placeholder = 'Enter new password';
+    } else if (field.group === 'publish' && field.key === 'githubToken') {
+      input.value = CMS.getGithubToken();
+      input.placeholder = CMS.getGithubToken() ? 'Token saved in this browser' : 'Paste GitHub token';
+      input.autocomplete = 'off';
     } else if (field.i18n) {
       input.value = getTextValue(editLang, field.key);
       const hint = document.createElement('p');
@@ -553,27 +559,37 @@
     els.loginError.hidden = true;
   }
 
-  function saveContent() {
-    try {
-      const previous = CMS.load();
-      const passwordChanged = normalizeCompare(previous.password, content.password)
-        && String(content.password || '').trim();
+  async function saveContent() {
+    const previous = CMS.load();
+    const passwordChanged = normalizeCompare(previous.password, content.password)
+      && String(content.password || '').trim();
 
+    els.saveBtn.disabled = true;
+    const originalLabel = els.saveBtn.textContent;
+    els.saveBtn.textContent = 'Saving…';
+
+    try {
       content = CMS.save(content);
       setDirty(false);
       updateMeta();
 
-      // Shared live file so other computers get logo/media/text after deploy
-      CMS.downloadContentFile(content);
-
-      if (passwordChanged) {
-        CMS.downloadAuthFile(content.password);
-        showToast('Saved. Deploy cms-content.json + cms-auth.json for other devices.', 'warn');
-      } else {
-        showToast('Saved + downloaded cms-content.json. Deploy it so other devices see changes.', 'warn');
+      if (!CMS.getGithubToken()) {
+        CMS.downloadContentFile(content);
+        if (passwordChanged) CMS.downloadAuthFile(content.password);
+        showToast('Saved locally. Add GitHub publish token in Site Settings so Save updates the live site for everyone.', 'warn');
+        return;
       }
+
+      els.saveBtn.textContent = 'Publishing live…';
+      await CMS.publishLive({ content, publishAuth: !!passwordChanged });
+      showToast('Published live for everyone. GitHub Pages may take 1–2 minutes.');
     } catch (err) {
+      CMS.downloadContentFile(content);
+      if (passwordChanged) CMS.downloadAuthFile(content.password);
       showToast(err.message || 'Save failed', 'err');
+    } finally {
+      els.saveBtn.disabled = false;
+      els.saveBtn.textContent = originalLabel;
     }
   }
 
