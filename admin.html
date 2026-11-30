@@ -11,7 +11,7 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="admin.css?v=20261201c">
+  <link rel="stylesheet" href="admin.css?v=20261201d">
 </head>
 
 <body>
@@ -27,8 +27,12 @@
       </div>
       <form id="loginForm" class="login-form" autocomplete="on">
         <label for="loginPassword">Password</label>
-        <input id="loginPassword" name="password" type="password" required placeholder="Enter admin password"
-          autocomplete="current-password">
+        <div class="password-field">
+          <input id="loginPassword" name="password" type="password" required placeholder="Enter admin password"
+            autocomplete="current-password">
+          <button type="button" class="password-toggle" id="toggleLoginPassword" aria-label="Show password"
+            aria-pressed="false">Show</button>
+        </div>
         <p id="loginError" class="login-error" hidden></p>
         <button type="submit" class="btn btn-primary">Enter Admin</button>
       </form>
@@ -83,9 +87,9 @@
   </div>
 
   <script>window.JOYNFIT_ADMIN = true;</script>
-  <script src="cms.js?v=20261201c"></script>
-  <script src="i18n.js?v=20261201c"></script>
-  <script src="admin.js?v=20261201c"></script>
+  <script src="cms.js?v=20261201d"></script>
+  <script src="i18n.js?v=20261201d"></script>
+  <script src="admin.js?v=20261201d"></script>
 </body>
 
 </html>

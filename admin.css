@@ -164,6 +164,40 @@ code {
   border-color: var(--matcha);
 }
 
+.password-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-field input {
+  padding-right: 4.4rem;
+}
+
+.password-toggle {
+  position: absolute;
+  right: 0.45rem;
+  top: 50%;
+  transform: translateY(-50%);
+  border: 0;
+  background: transparent;
+  color: var(--matcha);
+  font-weight: 650;
+  font-size: 0.82rem;
+  padding: 0.4rem 0.65rem;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.password-toggle:hover {
+  background: var(--matcha-soft);
+}
+
+.password-toggle:focus-visible {
+  outline: 2px solid rgba(74, 111, 84, 0.35);
+  outline-offset: 1px;
+}
+
 .login-error {
   margin: 0;
   color: var(--rose);

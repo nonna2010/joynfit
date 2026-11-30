@@ -34,6 +34,7 @@
     adminApp: document.getElementById('adminApp'),
     loginForm: document.getElementById('loginForm'),
     loginPassword: document.getElementById('loginPassword'),
+    toggleLoginPassword: document.getElementById('toggleLoginPassword'),
     loginError: document.getElementById('loginError'),
     sidebarNav: document.getElementById('sidebarNav'),
     editorTitle: document.getElementById('editorTitle'),
@@ -564,6 +565,17 @@
   }
 
   // Events
+  if (els.toggleLoginPassword && els.loginPassword) {
+    els.toggleLoginPassword.addEventListener('click', () => {
+      const showing = els.loginPassword.type === 'text';
+      els.loginPassword.type = showing ? 'password' : 'text';
+      els.toggleLoginPassword.textContent = showing ? 'Show' : 'Hide';
+      els.toggleLoginPassword.setAttribute('aria-pressed', String(!showing));
+      els.toggleLoginPassword.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
+      els.loginPassword.focus();
+    });
+  }
+
   els.loginForm.addEventListener('submit', (e) => {
     e.preventDefault();
     const ok = CMS.login(els.loginPassword.value);
