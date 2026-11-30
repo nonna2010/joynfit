@@ -563,11 +563,14 @@
       setDirty(false);
       updateMeta();
 
+      // Shared live file so other computers get logo/media/text after deploy
+      CMS.downloadContentFile(content);
+
       if (passwordChanged) {
         CMS.downloadAuthFile(content.password);
-        showToast('Password saved here. Deploy cms-auth.json so it works on other devices.', 'warn');
+        showToast('Saved. Deploy cms-content.json + cms-auth.json for other devices.', 'warn');
       } else {
-        showToast('Changes saved. Refresh the website to see them.');
+        showToast('Saved + downloaded cms-content.json. Deploy it so other devices see changes.', 'warn');
       }
     } catch (err) {
       showToast(err.message || 'Save failed', 'err');

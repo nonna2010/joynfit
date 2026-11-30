@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "updatedAt": null,
+  "sections": {
+    "hero": true,
+    "about": true,
+    "products": true,
+    "order": true,
+    "reviews": true,
+    "video": true,
+    "instagram": true,
+    "footer": true
+  },
+  "media": {},
+  "links": {},
+  "fonts": {},
+  "colors": {},
+  "texts": {
+    "en": {},
+    "ar": {}
+  }
+}

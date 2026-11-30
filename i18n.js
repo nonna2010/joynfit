@@ -330,8 +330,8 @@
       localStorage.setItem(STORAGE_KEY, lang);
     } catch (_) { /* ignore */ }
 
-    // Re-apply CMS media/visibility after language swap
-    if (window.JoynFitCMS?.applyToPage) {
+    // Re-apply CMS media/visibility after language swap (avoid loop while CMS is applying)
+    if (window.JoynFitCMS?.applyToPage && !window.JoynFitCMS.applying) {
       window.JoynFitCMS.applyToPage();
     }
   }

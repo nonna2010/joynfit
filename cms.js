@@ -695,13 +695,69 @@
     return createDefaultContent();
   }
 
+  const CONTENT_FILE = 'cms-content.json';
+  let effectiveContent = null;
+  let applyToPageRunning = false;
+
+  function sanitizePublicContent(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const cleaned = { ...raw };
+    delete cleaned.password;
+    delete cleaned._passwordResetToJoynfit;
+    return cleaned;
+  }
+
+  function getEffectiveContent() {
+    return effectiveContent || load();
+  }
+
   function getTextOverrides(lang) {
-    const content = load();
+    const content = getEffectiveContent();
     return content.texts?.[lang] || {};
   }
 
   function getMergedDict(baseDict, lang) {
     return { ...(baseDict || {}), ...getTextOverrides(lang) };
+  }
+
+  async function fetchLiveContent() {
+    try {
+      const res = await fetch(`${CONTENT_FILE}?v=${Date.now()}`, { cache: 'no-store' });
+      if (!res.ok) return null;
+      return sanitizePublicContent(await res.json());
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function resolvePublicContent(live, local) {
+    const base = createDefaultContent();
+    delete base.password;
+    let content = base;
+    if (live) content = deepMerge(content, live);
+    // Same browser preview: if local edits are newer than live deploy, use them
+    if (local?.updatedAt && (!live?.updatedAt || local.updatedAt > live.updatedAt)) {
+      content = deepMerge(content, sanitizePublicContent(local) || {});
+    }
+    content.password = normalizePassword(local?.password || DEFAULT_PASSWORD);
+    return content;
+  }
+
+  function buildContentFileJson(content) {
+    const safe = sanitizePublicContent(content) || {};
+    safe.version = safe.version || 1;
+    safe.updatedAt = content?.updatedAt || new Date().toISOString();
+    return `${JSON.stringify(safe, null, 2)}\n`;
+  }
+
+  function downloadContentFile(content) {
+    const blob = new Blob([buildContentFileJson(content || load())], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'cms-content.json';
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
   function isAuthenticated() {
@@ -955,14 +1011,37 @@
     root.style.setProperty('--accent-matcha', accent);
   }
 
-  function applyToPage() {
-    if (!document.body) return;
-    const content = load();
-    applySections(content);
-    applyMedia(content);
-    applyLinks(content);
-    applyFonts(content);
-    applyColors(content);
+  async function applyToPage() {
+    if (!document.body || applyToPageRunning) return;
+    applyToPageRunning = true;
+    try {
+      const local = load();
+      if (window.JOYNFIT_ADMIN) {
+        effectiveContent = local;
+      } else {
+        const live = await fetchLiveContent();
+        effectiveContent = resolvePublicContent(live, local);
+      }
+
+      const content = getEffectiveContent();
+      applySections(content);
+      applyMedia(content);
+      applyLinks(content);
+      applyFonts(content);
+      applyColors(content);
+
+      if (!window.JOYNFIT_ADMIN && window.JoynFitI18n?.applyLanguage) {
+        let lang = 'en';
+        try {
+          const saved = localStorage.getItem('joynfit-lang');
+          if (saved === 'ar' || saved === 'en') lang = saved;
+          else if (document.documentElement.lang === 'ar') lang = 'ar';
+        } catch (_) { /* ignore */ }
+        window.JoynFitI18n.applyLanguage(lang);
+      }
+    } finally {
+      applyToPageRunning = false;
+    }
   }
 
   function exportJson(content) {
@@ -1001,6 +1080,10 @@
     syncPasswordFromLive,
     buildAuthFileJson,
     downloadAuthFile,
+    fetchLiveContent,
+    downloadContentFile,
+    buildContentFileJson,
+    getEffectiveContent,
     applyFonts,
     applyColors,
     applyToPage,
@@ -1008,7 +1091,8 @@
     getWhatsAppShortUrl,
     normalizeWhatsAppPhone,
     exportJson,
-    importJson
+    importJson,
+    get applying() { return applyToPageRunning; }
   };
 
   if (document.readyState === 'loading') {
