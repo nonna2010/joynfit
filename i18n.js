@@ -17,7 +17,7 @@
       'nav.instagram': 'Instagram',
       'nav.explore_ig': 'Explore on Instagram',
       'hero.tag': 'Artisan Healthy Sweets & Desserts',
-      'hero.title': 'Wholesome sweetness, <br>\n                        <em>pure delight</em> in every bite.',
+      'hero.title': 'Wholesome sweetness,<br><em>pure delight</em><br>in every bite.',
       'hero.desc': 'Naturally sweetened artisan desserts — clean ingredients, bold flavor, zero refined sugar.',
       'hero.cta_explore': 'Explore Creations',
       'hero.cta_love': 'Customer Love',
