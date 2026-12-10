@@ -6,9 +6,6 @@
   const STORAGE_KEY = 'joynfit-cms';
   const AUTH_KEY = 'joynfit-cms-auth';
   const GH_TOKEN_KEY = 'joynfit-gh-token';
-  /** Initial / fallback admin password. Changeable under Site Settings. */
-  const DEFAULT_PASSWORD = 'joynfit@2026';
-  const LEGACY_PASSWORDS = new Set(['joynfitxxx', 'joynfit']);
   const DEFAULT_GITHUB = {
     owner: 'nonna2010',
     repo: 'joynfit',
@@ -624,7 +621,7 @@
     return {
       version: 1,
       updatedAt: null,
-      password: DEFAULT_PASSWORD,
+      password: '',
       sections: { ...DEFAULT_SECTIONS },
       media: { ...DEFAULT_MEDIA },
       links: { ...DEFAULT_LINKS },
@@ -649,24 +646,12 @@
   }
 
   function normalizePassword(value) {
-    return typeof value === 'string' && value.trim() ? value.trim() : DEFAULT_PASSWORD;
+    return typeof value === 'string' ? value.trim() : '';
   }
 
-  /** One-time upgrade of the old shipped default (`joynfitxxx`) to `joynfit`. */
   function migrateLegacyPassword(content) {
     const next = { ...content };
-    if (LEGACY_PASSWORDS.has(next.password)) {
-      next.password = DEFAULT_PASSWORD;
-      try {
-        sessionStorage.removeItem(AUTH_KEY);
-        localStorage.setItem(
-          STORAGE_KEY,
-          JSON.stringify({ ...next, updatedAt: new Date().toISOString() })
-        );
-      } catch (_) { /* ignore quota / private mode */ }
-    } else {
-      next.password = normalizePassword(next.password);
-    }
+    next.password = normalizePassword(next.password);
     return next;
   }
 
@@ -753,7 +738,7 @@
     if (local?.updatedAt && (!live?.updatedAt || local.updatedAt > live.updatedAt)) {
       content = deepMerge(content, sanitizePublicContent(local) || {});
     }
-    content.password = normalizePassword(local?.password || DEFAULT_PASSWORD);
+    content.password = normalizePassword(local?.password);
     return content;
   }
 
@@ -899,11 +884,11 @@
   async function fetchLivePassword() {
     try {
       const res = await fetch(`${AUTH_FILE}?v=${Date.now()}`, { cache: 'no-store' });
-      if (!res.ok) return DEFAULT_PASSWORD;
+      if (!res.ok) return '';
       const data = await res.json();
       return normalizePassword(data?.password);
     } catch (_) {
-      return DEFAULT_PASSWORD;
+      return '';
     }
   }
 
@@ -945,10 +930,13 @@
     const live = await fetchLivePassword();
     const local = normalizePassword(load().password);
 
-    if (attempt === live || attempt === local) {
+    // Empty configured passwords never authenticate.
+    const liveOk = Boolean(live) && attempt === live;
+    const localOk = Boolean(local) && attempt === local;
+
+    if (liveOk || localOk) {
       sessionStorage.setItem(AUTH_KEY, '1');
-      // If live already has the new password, sync local to match
-      if (attempt === live && local !== live) {
+      if (liveOk && local !== live) {
         try {
           const content = load();
           content.password = live;
@@ -1185,7 +1173,6 @@
 
   window.JoynFitCMS = {
     STORAGE_KEY,
-    DEFAULT_PASSWORD,
     DEFAULT_FONTS,
     DEFAULT_COLORS,
     FONT_CATALOG,

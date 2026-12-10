@@ -108,7 +108,7 @@
       } else {
         // Blank = keep the last saved password
         const saved = CMS.load();
-        content.password = saved.password || CMS.DEFAULT_PASSWORD;
+        content.password = saved.password || '';
       }
     } else if (field.group === 'publish' && field.key === 'githubToken') {
       CMS.setGithubToken(value);
