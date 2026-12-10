@@ -19,9 +19,9 @@ Then visit http://localhost:8080
 Control any website section from the content admin:
 
 - Open `/admin.html` on your deployment
-- Set an admin password under **Site Settings** (do not commit a real password into the repo)
+- The first password you enter on that browser becomes your local admin password (stored only in that browser)
 - After a one-time GitHub token setup, **Save changes** can publish live content for every visitor
-- Live content file: `cms-content.json`
+- Live content file: `cms-content.json` (never commit an admin password file)
 
 ### One-time: GitHub publish token
 

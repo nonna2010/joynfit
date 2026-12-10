@@ -319,7 +319,7 @@
           group: 'meta',
           type: 'password',
           label: 'Change password',
-          hint: 'Leave blank to keep the current password. With a GitHub token set, Save publishes it live for every device.'
+          hint: 'Stored only in this browser. Leave blank to keep the current password. Never commit a password file.'
         },
         {
           key: 'githubToken',
@@ -694,7 +694,6 @@
   }
 
   const CONTENT_FILE = 'cms-content.json';
-  const AUTH_FILE = 'cms-auth.json';
   let effectiveContent = null;
   let applyToPageRunning = false;
 
@@ -834,9 +833,10 @@
   }
 
   /**
-   * Publish CMS content (and optional auth) to GitHub so every visitor gets updates.
+   * Publish CMS content to GitHub so every visitor gets updates.
+   * Admin passwords stay in this browser only and are never published.
    */
-  async function publishLive({ content, publishAuth = false } = {}) {
+  async function publishLive({ content } = {}) {
     const token = getGithubToken();
     if (!token) {
       const err = new Error('Add a GitHub publish token under Site Settings, then Save again.');
@@ -858,18 +858,6 @@
       message: `chore(cms): publish live content ${stamp}`
     });
 
-    if (publishAuth) {
-      await githubPutFile({
-        token,
-        owner,
-        repo,
-        branch,
-        path: AUTH_FILE,
-        text: buildAuthFileJson(payload.password),
-        message: `chore(cms): publish live admin password ${stamp}`
-      });
-    }
-
     return { owner, repo, branch };
   }
 
@@ -881,68 +869,34 @@
     }
   }
 
-  async function fetchLivePassword() {
-    try {
-      const res = await fetch(`${AUTH_FILE}?v=${Date.now()}`, { cache: 'no-store' });
-      if (!res.ok) return '';
-      const data = await res.json();
-      return normalizePassword(data?.password);
-    } catch (_) {
-      return '';
-    }
-  }
-
-  /** Keep this browser in sync with the live (deployed) password. */
-  async function syncPasswordFromLive() {
-    const live = await fetchLivePassword();
-    const content = load();
-    if (normalizePassword(content.password) !== live) {
-      content.password = live;
-      try {
-        save(content);
-      } catch (_) { /* ignore */ }
-    }
-    return live;
-  }
-
-  function buildAuthFileJson(password) {
-    return `${JSON.stringify({ password: normalizePassword(password) }, null, 2)}\n`;
-  }
-
-  function downloadAuthFile(password) {
-    const blob = new Blob([buildAuthFileJson(password)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'cms-auth.json';
-    a.click();
-    URL.revokeObjectURL(url);
+  function hasLocalPassword() {
+    return Boolean(normalizePassword(load().password));
   }
 
   /**
-   * Live password (cms-auth.json) works on every device after deploy.
-   * Local password also accepted so this browser keeps working right after a change.
+   * Browser-only admin unlock. Passwords never ship in the repo.
+   * If no password is set yet, the first successful entry creates one locally.
    */
   async function login(password) {
     const attempt = String(password || '').trim();
     if (!attempt) return false;
 
-    const live = await fetchLivePassword();
     const local = normalizePassword(load().password);
 
-    // Empty configured passwords never authenticate.
-    const liveOk = Boolean(live) && attempt === live;
-    const localOk = Boolean(local) && attempt === local;
-
-    if (liveOk || localOk) {
-      sessionStorage.setItem(AUTH_KEY, '1');
-      if (liveOk && local !== live) {
-        try {
-          const content = load();
-          content.password = live;
-          save(content);
-        } catch (_) { /* ignore */ }
+    if (!local) {
+      try {
+        const content = load();
+        content.password = attempt;
+        save(content);
+      } catch (_) {
+        return false;
       }
+      sessionStorage.setItem(AUTH_KEY, '1');
+      return true;
+    }
+
+    if (attempt === local) {
+      sessionStorage.setItem(AUTH_KEY, '1');
       return true;
     }
     return false;
@@ -1187,12 +1141,9 @@
     getTextOverrides,
     getMergedDict,
     isAuthenticated,
+    hasLocalPassword,
     login,
     logout,
-    fetchLivePassword,
-    syncPasswordFromLive,
-    buildAuthFileJson,
-    downloadAuthFile,
     fetchLiveContent,
     downloadContentFile,
     buildContentFileJson,
