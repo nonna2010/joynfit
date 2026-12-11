@@ -66,8 +66,8 @@
   };
 
   const DEFAULT_FONTS = {
-    heading: 'playfair',
-    body: 'jakarta',
+    heading: 'bricolage',
+    body: 'nunito',
     arabic: 'cairo'
   };
 
@@ -80,6 +80,13 @@
 
   /** Curated Google Font options for heading, body, and Arabic text. */
   const FONT_CATALOG = {
+    bricolage: {
+      id: 'bricolage',
+      label: 'Bricolage Grotesque',
+      role: 'heading',
+      family: "'Bricolage Grotesque', system-ui, sans-serif",
+      google: 'Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800'
+    },
     playfair: {
       id: 'playfair',
       label: 'Playfair Display',
