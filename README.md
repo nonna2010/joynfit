@@ -18,10 +18,10 @@ Then visit http://localhost:8080
 
 Control any website section from the content admin:
 
-- Open https://nonna2010.github.io/joynfit/admin.html
-- After a one-time GitHub token setup, **Save changes** publishes live for every visitor worldwide
-- Live content: `cms-content.json`
-- Live password: `cms-auth.json`
+- Open `/admin.html` on your deployment
+- The first password you enter on that browser becomes your local admin password (stored only in that browser)
+- After a one-time GitHub token setup, **Save changes** can publish live content for every visitor
+- Live content file: `cms-content.json` (never commit an admin password file)
 
 ### One-time: GitHub publish token
 

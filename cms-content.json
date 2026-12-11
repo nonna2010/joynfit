@@ -34,8 +34,8 @@
     "whatsappMessage": "New Order"
   },
   "fonts": {
-    "heading": "playfair",
-    "body": "jakarta",
+    "heading": "bricolage",
+    "body": "nunito",
     "arabic": "cairo"
   },
   "colors": {

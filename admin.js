@@ -108,7 +108,7 @@
       } else {
         // Blank = keep the last saved password
         const saved = CMS.load();
-        content.password = saved.password || CMS.DEFAULT_PASSWORD;
+        content.password = saved.password || '';
       }
     } else if (field.group === 'publish' && field.key === 'githubToken') {
       CMS.setGithubToken(value);
@@ -560,10 +560,6 @@
   }
 
   async function saveContent() {
-    const previous = CMS.load();
-    const passwordChanged = normalizeCompare(previous.password, content.password)
-      && String(content.password || '').trim();
-
     els.saveBtn.disabled = true;
     const originalLabel = els.saveBtn.textContent;
     els.saveBtn.textContent = 'Saving…';
@@ -575,26 +571,20 @@
 
       if (!CMS.getGithubToken()) {
         CMS.downloadContentFile(content);
-        if (passwordChanged) CMS.downloadAuthFile(content.password);
         showToast('Saved locally. Add GitHub publish token in Site Settings so Save updates the live site for everyone.', 'warn');
         return;
       }
 
       els.saveBtn.textContent = 'Publishing live…';
-      await CMS.publishLive({ content, publishAuth: !!passwordChanged });
+      await CMS.publishLive({ content });
       showToast('Published live for everyone. GitHub Pages may take 1–2 minutes.');
     } catch (err) {
       CMS.downloadContentFile(content);
-      if (passwordChanged) CMS.downloadAuthFile(content.password);
       showToast(err.message || 'Save failed', 'err');
     } finally {
       els.saveBtn.disabled = false;
       els.saveBtn.textContent = originalLabel;
     }
-  }
-
-  function normalizeCompare(a, b) {
-    return String(a || '').trim() !== String(b || '').trim();
   }
 
   // Events

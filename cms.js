@@ -6,9 +6,6 @@
   const STORAGE_KEY = 'joynfit-cms';
   const AUTH_KEY = 'joynfit-cms-auth';
   const GH_TOKEN_KEY = 'joynfit-gh-token';
-  /** Initial / fallback admin password. Changeable under Site Settings. */
-  const DEFAULT_PASSWORD = 'joynfit@2026';
-  const LEGACY_PASSWORDS = new Set(['joynfitxxx', 'joynfit']);
   const DEFAULT_GITHUB = {
     owner: 'nonna2010',
     repo: 'joynfit',
@@ -69,8 +66,8 @@
   };
 
   const DEFAULT_FONTS = {
-    heading: 'playfair',
-    body: 'jakarta',
+    heading: 'bricolage',
+    body: 'nunito',
     arabic: 'cairo'
   };
 
@@ -83,6 +80,13 @@
 
   /** Curated Google Font options for heading, body, and Arabic text. */
   const FONT_CATALOG = {
+    bricolage: {
+      id: 'bricolage',
+      label: 'Bricolage Grotesque',
+      role: 'heading',
+      family: "'Bricolage Grotesque', system-ui, sans-serif",
+      google: 'Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800'
+    },
     playfair: {
       id: 'playfair',
       label: 'Playfair Display',
@@ -322,7 +326,7 @@
           group: 'meta',
           type: 'password',
           label: 'Change password',
-          hint: 'Leave blank to keep the current password. With a GitHub token set, Save publishes it live for every device.'
+          hint: 'Stored only in this browser. Leave blank to keep the current password. Never commit a password file.'
         },
         {
           key: 'githubToken',
@@ -624,7 +628,7 @@
     return {
       version: 1,
       updatedAt: null,
-      password: DEFAULT_PASSWORD,
+      password: '',
       sections: { ...DEFAULT_SECTIONS },
       media: { ...DEFAULT_MEDIA },
       links: { ...DEFAULT_LINKS },
@@ -649,24 +653,12 @@
   }
 
   function normalizePassword(value) {
-    return typeof value === 'string' && value.trim() ? value.trim() : DEFAULT_PASSWORD;
+    return typeof value === 'string' ? value.trim() : '';
   }
 
-  /** One-time upgrade of the old shipped default (`joynfitxxx`) to `joynfit`. */
   function migrateLegacyPassword(content) {
     const next = { ...content };
-    if (LEGACY_PASSWORDS.has(next.password)) {
-      next.password = DEFAULT_PASSWORD;
-      try {
-        sessionStorage.removeItem(AUTH_KEY);
-        localStorage.setItem(
-          STORAGE_KEY,
-          JSON.stringify({ ...next, updatedAt: new Date().toISOString() })
-        );
-      } catch (_) { /* ignore quota / private mode */ }
-    } else {
-      next.password = normalizePassword(next.password);
-    }
+    next.password = normalizePassword(next.password);
     return next;
   }
 
@@ -709,7 +701,6 @@
   }
 
   const CONTENT_FILE = 'cms-content.json';
-  const AUTH_FILE = 'cms-auth.json';
   let effectiveContent = null;
   let applyToPageRunning = false;
 
@@ -753,7 +744,7 @@
     if (local?.updatedAt && (!live?.updatedAt || local.updatedAt > live.updatedAt)) {
       content = deepMerge(content, sanitizePublicContent(local) || {});
     }
-    content.password = normalizePassword(local?.password || DEFAULT_PASSWORD);
+    content.password = normalizePassword(local?.password);
     return content;
   }
 
@@ -849,9 +840,10 @@
   }
 
   /**
-   * Publish CMS content (and optional auth) to GitHub so every visitor gets updates.
+   * Publish CMS content to GitHub so every visitor gets updates.
+   * Admin passwords stay in this browser only and are never published.
    */
-  async function publishLive({ content, publishAuth = false } = {}) {
+  async function publishLive({ content } = {}) {
     const token = getGithubToken();
     if (!token) {
       const err = new Error('Add a GitHub publish token under Site Settings, then Save again.');
@@ -873,18 +865,6 @@
       message: `chore(cms): publish live content ${stamp}`
     });
 
-    if (publishAuth) {
-      await githubPutFile({
-        token,
-        owner,
-        repo,
-        branch,
-        path: AUTH_FILE,
-        text: buildAuthFileJson(payload.password),
-        message: `chore(cms): publish live admin password ${stamp}`
-      });
-    }
-
     return { owner, repo, branch };
   }
 
@@ -896,65 +876,34 @@
     }
   }
 
-  async function fetchLivePassword() {
-    try {
-      const res = await fetch(`${AUTH_FILE}?v=${Date.now()}`, { cache: 'no-store' });
-      if (!res.ok) return DEFAULT_PASSWORD;
-      const data = await res.json();
-      return normalizePassword(data?.password);
-    } catch (_) {
-      return DEFAULT_PASSWORD;
-    }
-  }
-
-  /** Keep this browser in sync with the live (deployed) password. */
-  async function syncPasswordFromLive() {
-    const live = await fetchLivePassword();
-    const content = load();
-    if (normalizePassword(content.password) !== live) {
-      content.password = live;
-      try {
-        save(content);
-      } catch (_) { /* ignore */ }
-    }
-    return live;
-  }
-
-  function buildAuthFileJson(password) {
-    return `${JSON.stringify({ password: normalizePassword(password) }, null, 2)}\n`;
-  }
-
-  function downloadAuthFile(password) {
-    const blob = new Blob([buildAuthFileJson(password)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'cms-auth.json';
-    a.click();
-    URL.revokeObjectURL(url);
+  function hasLocalPassword() {
+    return Boolean(normalizePassword(load().password));
   }
 
   /**
-   * Live password (cms-auth.json) works on every device after deploy.
-   * Local password also accepted so this browser keeps working right after a change.
+   * Browser-only admin unlock. Passwords never ship in the repo.
+   * If no password is set yet, the first successful entry creates one locally.
    */
   async function login(password) {
     const attempt = String(password || '').trim();
     if (!attempt) return false;
 
-    const live = await fetchLivePassword();
     const local = normalizePassword(load().password);
 
-    if (attempt === live || attempt === local) {
-      sessionStorage.setItem(AUTH_KEY, '1');
-      // If live already has the new password, sync local to match
-      if (attempt === live && local !== live) {
-        try {
-          const content = load();
-          content.password = live;
-          save(content);
-        } catch (_) { /* ignore */ }
+    if (!local) {
+      try {
+        const content = load();
+        content.password = attempt;
+        save(content);
+      } catch (_) {
+        return false;
       }
+      sessionStorage.setItem(AUTH_KEY, '1');
+      return true;
+    }
+
+    if (attempt === local) {
+      sessionStorage.setItem(AUTH_KEY, '1');
       return true;
     }
     return false;
@@ -1185,7 +1134,6 @@
 
   window.JoynFitCMS = {
     STORAGE_KEY,
-    DEFAULT_PASSWORD,
     DEFAULT_FONTS,
     DEFAULT_COLORS,
     FONT_CATALOG,
@@ -1200,12 +1148,9 @@
     getTextOverrides,
     getMergedDict,
     isAuthenticated,
+    hasLocalPassword,
     login,
     logout,
-    fetchLivePassword,
-    syncPasswordFromLive,
-    buildAuthFileJson,
-    downloadAuthFile,
     fetchLiveContent,
     downloadContentFile,
     buildContentFileJson,
