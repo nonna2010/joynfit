@@ -26,9 +26,9 @@
   --accent-rose: var(--ember);
   --accent-honey: #d4a359;
 
-  --font-display: "Syne", sans-serif;
-  --font-sans: "Figtree", sans-serif;
-  --font-serif: "Syne", sans-serif;
+  --font-display: "Bricolage Grotesque", sans-serif;
+  --font-sans: "Nunito Sans", sans-serif;
+  --font-serif: "Bricolage Grotesque", sans-serif;
   --font-arabic: "Cairo", sans-serif;
 
   --radius-sm: 10px;
@@ -59,7 +59,7 @@
 
 html {
   scroll-behavior: smooth;
-  font-size: 16px;
+  font-size: 17px;
   -webkit-text-size-adjust: 100%;
   overflow-x: hidden;
 }
@@ -147,9 +147,9 @@ ul {
 .sub-heading {
   display: inline-block;
   font-family: var(--font-sans);
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.16em;
+  font-size: 0.84rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--ember);
   margin-bottom: 0.85rem;
@@ -157,16 +157,17 @@ ul {
 
 .section-title {
   font-family: var(--font-display);
-  font-weight: 700;
-  font-size: clamp(2rem, 4vw, 3.15rem);
-  line-height: 1.12;
-  letter-spacing: -0.03em;
+  font-weight: 800;
+  font-size: clamp(2.25rem, 4.6vw, 3.55rem);
+  line-height: 1.08;
+  letter-spacing: -0.04em;
   color: var(--ink);
   margin-bottom: 0.9rem;
 }
 
 .section-intro {
-  font-size: 1.08rem;
+  font-size: 1.15rem;
+  line-height: 1.7;
   color: var(--muted);
   max-width: 38rem;
 }
@@ -537,12 +538,12 @@ ul {
 
 .hero-title {
   font-family: var(--font-display);
-  font-size: clamp(2.1rem, 5.4vw, 3.85rem);
-  line-height: 1.05;
-  letter-spacing: -0.035em;
-  font-weight: 750;
+  font-size: clamp(2.35rem, 6vw, 4.35rem);
+  line-height: 1.02;
+  letter-spacing: -0.045em;
+  font-weight: 800;
   color: #fff;
-  margin-bottom: 0.85rem;
+  margin-bottom: 0.95rem;
   text-wrap: balance;
   overflow-wrap: normal;
   word-break: normal;
@@ -550,14 +551,16 @@ ul {
 }
 
 .hero-title em {
-  font-style: normal;
+  font-style: italic;
+  font-weight: 700;
   color: #ffb48a;
 }
 
 .hero-description {
-  font-size: clamp(1.02rem, 2vw, 1.18rem);
-  color: rgba(255, 252, 250, 0.86);
-  max-width: 32rem;
+  font-size: clamp(1.08rem, 2.1vw, 1.28rem);
+  line-height: 1.6;
+  color: rgba(255, 252, 250, 0.88);
+  max-width: 34rem;
   margin-bottom: 1.6rem;
 }
 
@@ -753,14 +756,15 @@ ul {
 
 .product-name {
   font-family: var(--font-display);
-  font-size: 1.28rem;
+  font-size: 1.4rem;
   color: var(--ink);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
   margin-bottom: 0.45rem;
 }
 
 .product-desc {
-  font-size: 0.95rem;
+  font-size: 1rem;
+  line-height: 1.6;
   color: var(--muted);
   margin-bottom: 0.9rem;
 }
@@ -1577,8 +1581,8 @@ ul {
   }
 
   .hero-title {
-    font-size: clamp(1.85rem, 8.8vw, 2.4rem);
-    letter-spacing: -0.03em;
+    font-size: clamp(2rem, 9.2vw, 2.65rem);
+    letter-spacing: -0.035em;
     hyphens: none;
   }
 
